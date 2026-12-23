@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Christmas in Code MAX</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#03060d;
+  --panel:#08111bcc;
+  --line:#203244;
+  --text:#eaf3fb;
+  --muted:#90a3b5;
+  --gold:#e8c58c;
+  --blue:#8fd2f0;
+  --ice:#dceef8;
+  --mint:#85ffd3;
+  --red:#ff6b7d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{overflow-x:hidden}
+.main{display:grid;grid-template-columns:minmax(300px,38%) 1fr;min-height:100vh}
+.panel{position:relative;padding:28px 22px;border-right:1px solid #152535;background:linear-gradient(145deg,#08111d 0%,#050a11 65%,#04070e 100%);display:flex;flex-direction:column;gap:14px;min-width:0}
+.kicker{font-size:11px;letter-spacing:3px;color:var(--gold)}
+h1{margin:4px 0 4px;font-size:clamp(28px,3.1vw,46px);line-height:1.05;font-weight:500;font-family:Georgia,'Times New Roman',serif}
+.desc{font-size:12px;line-height:1.8;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}.badge{padding:6px 10px;border:1px solid #25374b;border-radius:999px;font-size:10px;color:#bcd0dd;background:#0b1520}
+.codebox{margin-top:4px;min-height:260px;flex:1;border-radius:14px;overflow:hidden;border:1px solid #203244;background:#060c13;box-shadow:0 18px 50px rgba(0,0,0,.32)}
+.bar{height:40px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid #1d3145;background:#0f1a28;color:#91a6b8;font-size:11px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f26e6e}.dot:nth-child(2){background:#e4bc65}.dot:nth-child(3){background:#6aa58a}.bar span:last-child{margin-left:auto}
+pre{margin:0;padding:18px 16px;font-size:11px;line-height:1.8;white-space:pre;overflow:auto;max-height:56vh;color:#b5cada;tab-size:2}
+.note{font-size:10px;color:#738796}
+.stage{position:relative;min-height:100vh;overflow:hidden;background:radial-gradient(circle at 50% 40%,#0f1925 0%,#040810 50%,#02040a 85%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.topline{position:absolute;top:20px;left:0;right:0;text-align:center;color:#d4b78c;letter-spacing:4px;font-size:12px;z-index:4;pointer-events:none}
+.greeting{position:absolute;left:0;right:0;bottom:84px;text-align:center;z-index:4;pointer-events:none}
+.greeting .title{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:clamp(28px,4vw,56px);text-shadow:0 0 28px rgba(255,243,219,.16);color:#f5eee4}
+.greeting .sub{margin-top:8px;font-size:10px;letter-spacing:5px;color:#a8bac7}
+.hint{position:absolute;left:18px;bottom:18px;z-index:4;font-size:10px;color:#6d8190}
+.controls{position:absolute;right:16px;bottom:16px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:min(86vw,560px)}
+.controls button,.controls label,.controls select{border:1px solid #294158;background:#0b1827c7;color:#d9ebf5;border-radius:10px;padding:9px 12px;font:12px ui-monospace,monospace}
+.controls button{cursor:pointer}
+.controls button:hover{border-color:#d0a86c}
+.controls label{display:flex;align-items:center;gap:8px}
+.controls input[type="range"]{width:96px;accent-color:#d0a86c}
+.controls select{cursor:pointer}
+.legend{position:absolute;left:18px;top:52px;z-index:4;font-size:11px;color:#a7bac9;background:#0c1723a8;border:1px solid #23384a;border-radius:12px;padding:8px 11px;backdrop-filter: blur(8px)}
+.legend b{color:#fff2d8}
+@media (max-width:860px){
+  .main{grid-template-columns:1fr;display:flex;flex-direction:column}
+  .stage{order:-1;min-height:72vh;min-height:72svh}
+  .panel{border-right:0;border-top:1px solid #152535;padding:18px 16px}
+  pre{max-height:280px}
+  .controls{left:10px;right:10px;bottom:10px;justify-content:center}
+  .controls button,.controls label,.controls select{padding:8px 10px;font-size:11px}
+  .greeting{bottom:102px}
+  .hint{left:0;right:0;text-align:center;bottom:72px}
+  .legend{top:48px;left:10px;right:10px;font-size:10px}
+}
+
+.stage{isolation:isolate;min-height:780px}.greeting{bottom:155px}.hint{bottom:135px}.controls{max-width:95%;justify-content:center;left:10px;right:10px}.legend{top:48px;max-width:calc(100% - 36px)}.countdown{position:absolute;top:92px;left:0;right:0;text-align:center;z-index:4;pointer-events:none;font-size:11px;letter-spacing:2px;color:#d9c6a3}.countdown strong{display:block;font-size:20px;letter-spacing:4px;margin-top:6px;color:#fff1d6;font-variant-numeric:tabular-nums}.greeting .sub{letter-spacing:2px;padding:0 16px}.wish{position:absolute;z-index:9;inset:0;display:none;align-items:center;justify-content:center;background:#020610aa;padding:24px}.wish.open{display:flex}.wishcard{width:min(380px,100%);padding:32px 24px;text-align:center;border:1px solid #bfa16a;border-radius:22px;background:linear-gradient(150deg,#17283a,#0c101c);box-shadow:0 0 70px #eac78022}.wishcard h2{font:italic 32px Georgia,serif;color:#ffebc1}.wishcard p{line-height:1.9;color:#dcebf6;white-space:pre-wrap}.wishcard button{border:1px solid #bfa16a;background:#192a3c;color:#fff0d4;padding:10px 20px;border-radius:9px;cursor:pointer}.personal{display:grid;gap:8px}.personal input{width:100%;padding:10px;background:#080e17;border:1px solid #294158;border-radius:8px;color:#eaf3fb;font:inherit}.personal button{padding:9px;background:#182b3a;border:1px solid #466277;border-radius:8px;color:#eaf3fb;cursor:pointer}canvas{touch-action:pan-y}.fallback{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#eac78d;font-size:18px;pointer-events:none}.stage.running .fallback{display:none}@media(max-width:860px){.stage{min-height:700px;height:95svh;max-height:1000px}.legend{top:42px}.countdown{top:85px}.greeting{bottom:190px}.hint{bottom:170px}.controls{bottom:12px;max-width:none}.controls button,.controls label,.controls select{padding:7px 8px;font-size:11px}.controls input[type=range]{width:65px}.greeting .sub{font-size:9px}.topline{font-size:10px;letter-spacing:2px}}
+</style>
+</head>
+<body>
+<main class="main">
+  <section class="panel">
+    <div class="kicker">// WINTER WONDERLAND · MAX EDITION</div>
+    <h1>A wish upon<br>a winter star.</h1>
+    <div class="desc">把冬夜、星光、音乐与代码送给你。拖动树身探索三维世界，点击礼物开启祝福，点亮烟花庆祝圣诞。</div>
+    <div class="badges">
+      <div class="badge">Particle Tree</div>
+      <div class="badge">Snowfall</div>
+      <div class="badge">Shooting Stars</div>
+      <div class="badge">Aurora</div>
+      <div class="badge">Party Mode</div>
+      <div class="badge">Canvas Only</div>
+    </div>
+    <div class="personal"><input id="recipient" maxlength="40" placeholder="收礼人名字（可选）"><input id="message" maxlength="160" placeholder="写一句专属圣诞祝福"><button id="share">生成并复制专属祝福链接</button><div id="shareStatus" class="note" aria-live="polite"></div></div><div class="codebox">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>christmas-tree-max.js</span><span>● LIVE</span></div>
+      <pre id="code"></pre>
+    </div>
+    <div class="note">提示：如果你后面想部署到 GitHub Pages，把这个文件重命名为 <b>index.html</b> 即可。</div>
+  </section>
+
+  <section class="stage" id="stage">
+    <canvas id="scene"></canvas><div class="fallback">✦<br>🎄<br>Merry Christmas<br><small>请使用支持 JavaScript 的浏览器打开</small></div><div class="countdown">CHRISTMAS COUNTDOWN<strong id="countdown">-- : -- : -- : --</strong></div><div class="wish" id="wish" role="dialog" aria-modal="true" aria-label="圣诞祝福"><div class="wishcard"><div style="font-size:42px">🎁</div><h2 id="wishTitle">Merry Christmas!</h2><p id="wishText"></p><button id="closeWish">收下这份祝福 ✦</button></div></div>
+    <div class="topline">✦ CHRISTMAS IN CODE MAX ✦</div>
+    <div class="legend"><b>MAX：</b> 点击礼物或画面释放惊喜 · 双击切换派对</div>
+    <div class="greeting">
+      <div class="title">Merry Christmas</div>
+      <div class="sub">WISHING YOU LIGHT, WONDER AND A LITTLE BIT OF CODE</div>
+    </div>
+    <div class="hint">DRAG TO ROTATE · SCROLL TO ZOOM · DOUBLE TAP TO PARTY</div>
+    <div class="controls">
+      <button id="toggle">❚❚ 暂停</button>
+      <label>速度 <input id="speed" type="range" min="0" max="100" value="45"></label>
+      <button id="snowToggle">❄ 雪花开</button>
+      <button id="partyToggle">✨ 派对模式关</button>
+      <button id="music">♫ 音乐关</button><button id="fire">✧ 烟花</button><button id="gift">🎁 惊喜</button><select id="theme" aria-label="主题"><option value="ice">冰雪星空</option><option value="gold">香槟金</option><option value="rose">玫瑰星云</option><option value="green">森林极光</option></select><button id="reset">↺ 重置</button>
+      <button id="copy">⧉ 复制完整源码</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+const TAU = Math.PI * 2;
+const mobile = window.matchMedia('(max-width:860px)').matches;
+
+let width = 0, height = 0, dpr = 1;
+let time = 0;
+let spin = 0;
+let userAngle = 0.2;
+let tilt = 0.08;
+let zoom = 1;
+let playing = true;
+let speed = 0.45;
+let snowOn = true;
+let partyMode = false;
+let lastTap = 0;
+
+const rand = (a,b)=>a + Math.random() * (b-a);
+const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+
+let treeParticles = [];
+let ribbons = [];
+let baubles = [];
+let stars = [];
+let snowflakes = [];
+let giftBoxes = [];
+let shootingStars = [];
+
+function point(x,y,z,r,color,phase=0){return {x,y,z,r,color,phase};}
+
+function resize(){
+  const rect = stage.getBoundingClientRect();
+  width = rect.width;
+  height = rect.height;
+  dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.6 : 2);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+function project(p){
+  const a = spin + userAngle;
+  const cs = Math.cos(a), sn = Math.sin(a);
+  const x = p.x * cs - p.z * sn;
+  const z = p.x * sn + p.z * cs;
+  const ct = Math.cos(tilt), st = Math.sin(tilt);
+  const y = p.y * ct - z * st;
+  const depth = p.y * st + z * ct;
+  const baseScale = Math.min(width / 5.5, height / 8.3) * zoom;
+  const perspective = 8.4 / (8.4 + depth);
+  return {x: width * 0.5 + x * baseScale * perspective, y: height * 0.46 - y * baseScale * perspective, z: depth, s: baseScale * perspective};
+}
+
+function glow(x,y,r,color,alpha=1){
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x,y,Math.max(0.2,r),0,TAU);
+  ctx.fill();
+}
+
+function lineGlow(x1,y1,x2,y2,width,color,alpha=1){
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.stroke();
+}
+
+let theme = 'ice';
+function themeColor(c,i){if(partyMode||theme==='ice')return c;return ({gold:['#ffe4a1','#fff6dc','#be8f48','#f6cd75'],rose:['#ffc0df','#e7c8ff','#f48fb1','#fff0e9'],green:['#8df5c3','#b4ffe1','#32bda6','#f4da94']}[theme]||[c])[i%4];}
+function generateTree(){
+  treeParticles = [];
+  ribbons = [];
+  baubles = [];
+  stars = [];
+  snowflakes = [];
+  giftBoxes = [];
+  shootingStars = [];
+
+  const particleCount = mobile ? 1450 : 3600;
+  const ribbonCount = mobile ? 340 : 850;
+  const baubleCount = mobile ? 70 : 130;
+  const bgStarCount = 140;
+  const snowCount = mobile ? 110 : 180;
+
+  // Tree body particles
+  for(let i=0;i<particleCount;i++){
+    const h = Math.random();
+    const y = 2.35 - h * 4.55;
+    const radius = (0.06 + h * 1.95) * Math.sqrt(rand(0.04,1));
+    const theta = rand(0, TAU);
+    const x = radius * Math.cos(theta);
+    const z = radius * Math.sin(theta);
+    const c = Math.random();
+    const color = partyMode
+      ? (c < .33 ? '#6ef3ff' : c < .66 ? '#95ffbd' : '#ffd16f')
+      : (c < .55 ? '#b3d4e2' : c < .82 ? '#e3eef5' : c < .93 ? '#79b3ca' : '#f0d6a5');
+    treeParticles.push(point(x,y,z,rand(.65,1.95),themeColor(color,i),rand(0,TAU)));
+  }
+
+  // Spiral ribbons
+  for(let i=0;i<ribbonCount;i++){
+    const h = i / (ribbonCount - 1);
+    const loops = partyMode ? 9.2 : 7.7;
+    const a = h * TAU * loops + .55;
+    const r = 0.12 + h * 1.9;
+    const y = 2.28 - h * 4.45;
+    const color = partyMode ? (i%2 ? '#ff7bb7' : '#ffe189') : '#e6d7c3';
+    ribbons.push(point(r*Math.cos(a),y,r*Math.sin(a),1.45,color,i*.013));
+  }
+
+  // Baubles
+  const palette = partyMode ? ['#ff7aa9','#70f8ff','#fff08b','#88ffb4'] : ['#e9c48d','#dbeaf3','#8fccea','#fff4cf'];
+  for(let i=0;i<baubleCount;i++){
+    const h = rand(.09,.98);
+    const a = rand(0,TAU);
+    const r = .10 + h * 1.85;
+    baubles.push(point(r*Math.cos(a),2.28-h*4.45,r*Math.sin(a),rand(2.4,5.5),themeColor(palette[i%palette.length],i),rand(0,TAU)));
+  }
+
+  // Background stars
+  for(let i=0;i<bgStarCount;i++){
+    stars.push({x:Math.random(),y:Math.random()*0.76,r:rand(.35,1.55),phase:rand(0,TAU),color:i%5===0?'#e8c58c':'#c5def0'});
+  }
+
+  // Snow
+  for(let i=0;i<snowCount;i++){
+    snowflakes.push({x:Math.random()*width,y:Math.random()*height,r:rand(.6,2.3),vx:rand(-.25,.25),vy:rand(.45,1.2),phase:rand(0,TAU)});
+  }
+
+  // Gifts
+  const baseY = 2.37 - 4.7;
+  const giftData = [
+    {x:-1.0,z:0.35,w:.46,h:.42,d:.46,color:'#c84c60',ribbon:'#f4dfb7'},
+    {x:.88,z:.25,w:.54,h:.5,d:.54,color:'#4e85c6',ribbon:'#ffe29f'},
+    {x:0.15,z:-.55,w:.40,h:.36,d:.40,color:'#449a7f',ribbon:'#fce9cb'},
+    {x:-.25,z:.88,w:.34,h:.32,d:.34,color:'#b971d8',ribbon:'#fff0b2'}
+  ];
+  for(const g of giftData){giftBoxes.push({...g,y:baseY + g.h/2});}
+
+  // Shooting stars pool
+  for(let i=0;i<4;i++) shootingStars.push(spawnShootingStar(true));
+}
+
+function spawnShootingStar(initial=false){
+  return {
+    x: rand(-0.15, 1.1) * width,
+    y: rand(0.04, 0.38) * height,
+    vx: rand(-3.8,-2.2),
+    vy: rand(.8,1.9),
+    life: initial ? rand(20,200) : rand(110,220),
+    maxLife: rand(110,220),
+    active: initial ? Math.random() > .4 : true
+  };
+}
+
+function drawAurora(){
+  const drift = time * .08;
+  for(let i=0;i<3;i++){
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = partyMode ? 0.10 : 0.07;
+    const grad = ctx.createLinearGradient(0,0,width,0);
+    if(partyMode){
+      grad.addColorStop(0,'rgba(255,90,180,0)');
+      grad.addColorStop(.3,'rgba(120,245,255,.22)');
+      grad.addColorStop(.65,'rgba(255,220,120,.18)');
+      grad.addColorStop(1,'rgba(255,120,190,0)');
+    }else{
+      grad.addColorStop(0,'rgba(76,235,194,0)');
+      grad.addColorStop(.4,'rgba(108,225,255,.18)');
+      grad.addColorStop(.7,'rgba(174,153,255,.14)');
+      grad.addColorStop(1,'rgba(130,232,212,0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, height*.12 + i*18);
+    for(let x=0;x<=width;x+=24){
+      const y = height*(0.12 + i*0.06) + Math.sin(x*0.012 + drift + i) * 16 + Math.cos(x*0.019 + drift*1.5) * 10;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(width,height*.34);
+    ctx.lineTo(0,height*.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawBackground(){
+  const bg = ctx.createRadialGradient(width*.52,height*.45,10,width*.5,height*.6,Math.max(width,height)*.78);
+  if(partyMode){
+    bg.addColorStop(0,'#211028');
+    bg.addColorStop(.5,'#090d18');
+    bg.addColorStop(1,'#02030a');
+  } else {
+    bg.addColorStop(0,'#0f1b28');
+    bg.addColorStop(.5,'#050a12');
+    bg.addColorStop(1,'#010307');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,width,height);
+  drawAurora();
+
+  for(const s of stars){
+    const a = .12 + .26 * (.5 + .5*Math.sin(time*1.1 + s.phase));
+    glow(s.x*width,s.y*height,s.r,s.color,a);
+  }
+
+  // ground mist
+  const mist = ctx.createRadialGradient(width*.5,height*.83,10,width*.5,height*.83,width*.38);
+  mist.addColorStop(0,'rgba(236,244,255,.08)');
+  mist.addColorStop(.55,'rgba(181,205,228,.03)');
+  mist.addColorStop(1,'rgba(181,205,228,0)');
+  ctx.globalAlpha=1;
+  ctx.fillStyle = mist;
+  ctx.beginPath();
+  ctx.ellipse(width*.5,height*.84,width*.32,height*.08,0,0,TAU);
+  ctx.fill();
+}
+
+function drawSnow(){
+  if(!snowOn) return;
+  for(const s of snowflakes){
+    s.x += (s.vx + Math.sin(time*1.6 + s.phase)*0.15)*dt*60;
+    s.y += s.vy*dt*60;
+    if(s.y > height + 8){ s.y = -6; s.x = Math.random() * width; }
+    if(s.x < -10) s.x = width + 4;
+    if(s.x > width + 10) s.x = -4;
+    const alpha = .34 + .4 * (.5 + .5*Math.sin(time*2 + s.phase));
+    glow(s.x,s.y,s.r,'#e8f6ff',alpha);
+  }
+}
+
+function drawShootingStars(){
+  for(let i=0;i<shootingStars.length;i++){
+    let s = shootingStars[i];
+    if(!s.active){
+      if(Math.random() < 0.004) shootingStars[i] = spawnShootingStar(false);
+      continue;
+    }
+    s.x += s.vx*dt*60;
+    s.y += s.vy*dt*60;
+    s.life -= dt*60;
+    const alpha = clamp(s.life / s.maxLife, 0, 1) * 0.8;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    lineGlow(s.x,s.y,s.x - s.vx*9, s.y - s.vy*9, 1.8, partyMode ? '#ffd67f' : '#d9ecff', alpha);
+    glow(s.x,s.y,2.2,partyMode ? '#fff1b2' : '#ffffff',alpha);
+    ctx.restore();
+    if(s.life <= 0 || s.x < -80 || s.y > height*.6) shootingStars[i].active = false;
+  }
+}
+
+function drawTree(){
+  const all = [];
+  for(const p of treeParticles) all.push({p,kind:0});
+  for(const p of ribbons) all.push({p,kind:1});
+  for(const p of baubles) all.push({p,kind:2});
+  for(const box of giftBoxes) all.push({p:box,kind:3});
+  for(const item of all) item.pr = project(item.p);
+  all.sort((a,b)=>b.pr.z - a.pr.z);
+
+  for(const item of all){
+    const p = item.p;
+    const q = item.pr;
+    if(item.kind === 0){
+      const pulse = .45 + .55 * (.5 + .5*Math.sin(time*1.7 + p.phase));
+      glow(q.x,q.y,Math.max(.45,p.r*q.s/75),p.color,.36 + pulse*.54);
+    } else if(item.kind === 1){
+      const alpha = .22 + .32 * (.5 + .5*Math.sin(time*2.1 + p.phase));
+      glow(q.x,q.y,Math.max(.55,p.r*q.s/64),p.color,alpha);
+    } else if(item.kind === 2){
+      const blink = .65 + .35 * (.5 + .5*Math.sin(time*3 + p.phase));
+      ctx.shadowBlur = mobile ? 0 : 16;
+      ctx.shadowColor = p.color;
+      glow(q.x,q.y,p.r*q.s/65,p.color,.72*blink + .25);
+      ctx.shadowBlur = 0;
+      glow(q.x-1,q.y-1,Math.max(.7,p.r*q.s/160),'#ffffff',.78);
+    } else if(item.kind === 3){
+      drawGiftProjected(p);
+    }
+  }
+
+  drawTreeTopStar();
+}
+
+function drawGiftProjected(box){
+  const c = project(box);
+  const scale = c.s/68;
+  const w = box.w * c.s;
+  const h = box.h * c.s;
+  const x = c.x - w/2;
+  const y = c.y - h/2;
+  ctx.save();
+  ctx.globalAlpha = .92;
+  ctx.fillStyle = box.color;
+  ctx.fillRect(x,y,w,h);
+  ctx.fillStyle = 'rgba(255,255,255,.12)';
+  ctx.fillRect(x,y,w,h*.18);
+  ctx.fillStyle = box.ribbon;
+  ctx.fillRect(c.x - w*.07,y,w*.14,h);
+  ctx.fillRect(x,c.y - h*.07,w,h*.14);
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.strokeRect(x,y,w,h);
+  // bow
+  ctx.beginPath();
+  ctx.ellipse(c.x - w*.06, y - h*.04, w*.11, h*.09, -0.45, 0, TAU);
+  ctx.ellipse(c.x + w*.06, y - h*.04, w*.11, h*.09, 0.45, 0, TAU);
+  ctx.fill();
+  // little bounce glow
+  glow(c.x, y - h*.06, 2.2 + Math.sin(time*2.6 + box.x)*0.8, box.ribbon, .25);
+  ctx.restore();
+}
+
+function drawTreeTopStar(){
+  const top = project({x:0,y:2.48,z:0});
+  const haloRadius = partyMode ? 68 : 58;
+  const halo = ctx.createRadialGradient(top.x,top.y,1,top.x,top.y,haloRadius);
+  if(partyMode){
+    halo.addColorStop(0,'rgba(255,245,180,.95)');
+    halo.addColorStop(.25,'rgba(255,140,190,.35)');
+    halo.addColorStop(.55,'rgba(145,240,255,.18)');
+    halo.addColorStop(1,'rgba(145,240,255,0)');
+  } else {
+    halo.addColorStop(0,'rgba(255,253,240,.95)');
+    halo.addColorStop(.24,'rgba(210,232,252,.38)');
+    halo.addColorStop(1,'rgba(180,220,255,0)');
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(top.x,top.y,haloRadius,0,TAU);
+  ctx.fill();
+
+  const len = 24 + 6 * Math.sin(time*2.4);
+  ctx.save();
+  ctx.translate(top.x,top.y);
+  ctx.globalAlpha = .88;
+  ctx.strokeStyle = partyMode ? '#fff0a8' : '#dceeff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-len*1.7,0); ctx.lineTo(len*1.7,0);
+  ctx.moveTo(0,-len*1.9); ctx.lineTo(0,len*1.9);
+  ctx.stroke();
+  ctx.rotate(Math.PI/4);
+  ctx.globalAlpha = .45;
+  ctx.beginPath();
+  ctx.moveTo(-len*.72,0); ctx.lineTo(len*.72,0);
+  ctx.moveTo(0,-len*.9); ctx.lineTo(0,len*.9);
+  ctx.stroke();
+  ctx.restore();
+
+  // star polygon
+  ctx.save();
+  ctx.translate(top.x,top.y);
+  ctx.rotate(time*.35);
+  ctx.fillStyle = partyMode ? '#ffe99e' : '#fff4da';
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const ang = -Math.PI/2 + i * Math.PI/5;
+    const radius = i%2===0 ? 10 : 4.5;
+    const px = Math.cos(ang)*radius;
+    const py = Math.sin(ang)*radius;
+    i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+let lastFrame=0,dt=.016;
+function render(now){
+  dt=lastFrame?Math.min(.04,(now-lastFrame)/1000):.016;lastFrame=now;
+  ctx.clearRect(0,0,width,height);
+  ctx.globalAlpha=1;
+  drawBackground();
+  drawShootingStars();
+  drawTree();
+  drawSnow();
+  drawFireworks();
+  stage.classList.add("running");
+  if(playing) spin += .72 * speed * dt;
+  time += dt;
+  requestAnimationFrame(render);
+}
+
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+canvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if(!dragging) return;
+  userAngle += (e.clientX - lastX) * .007;
+  tilt = clamp(tilt + (e.clientY - lastY) * .003, -.55, .55);
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+function stopDrag(){ dragging = false; }
+canvas.addEventListener('pointerup', stopDrag);
+canvas.addEventListener('pointercancel', stopDrag);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom = clamp(zoom - e.deltaY * .001, .65, 1.65);
+},{passive:false});
+
+
+
+function toggleParty(){
+  partyMode = !partyMode;
+  document.getElementById('partyToggle').textContent = partyMode ? '✨ 派对模式开' : '✨ 派对模式关';
+  generateTree();
+}
+
+// Controls
+const toggleBtn = document.getElementById('toggle');
+const speedInput = document.getElementById('speed');
+const snowBtn = document.getElementById('snowToggle');
+const partyBtn = document.getElementById('partyToggle');
+const resetBtn = document.getElementById('reset');
+const copyBtn = document.getElementById('copy');
+
+toggleBtn.onclick = () => {
+  playing = !playing;
+  toggleBtn.textContent = playing ? '❚❚ 暂停' : '▶ 播放';
+};
+speedInput.oninput = e => { speed = Number(e.target.value) / 100; };
+snowBtn.onclick = () => {
+  snowOn = !snowOn;
+  snowBtn.textContent = snowOn ? '❄ 雪花开' : '❄ 雪花关';
+};
+partyBtn.onclick = toggleParty;
+resetBtn.onclick = () => {
+  userAngle = 0.2;
+  tilt = 0.08;
+  zoom = 1;
+  spin = 0;
+};
+copyBtn.onclick = async () => {
+  try{
+    await navigator.clipboard.writeText(document.documentElement.outerHTML);
+    copyBtn.textContent = '✓ 已复制';
+    setTimeout(()=>copyBtn.textContent='⧉ 复制完整源码',1600);
+  }catch(err){
+    copyBtn.textContent = '复制失败，请下载文件';
+    setTimeout(()=>copyBtn.textContent='⧉ 复制完整源码',1800);
+  }
+};
+
+const codeText = `// Christmas Tree Plus 核心思路\nconst TAU = Math.PI * 2;\n\n// 1) 生成树冠粒子：高度越低，半径越大，形成圆锥\nfor (let i = 0; i < 4600; i++) {\n  const h = Math.random();\n  const y = 2.35 - h * 4.55;\n  const r = (0.06 + h * 1.95) * Math.sqrt(Math.random());\n  const a = Math.random() * TAU;\n  treeParticles.push({\n    x: r * Math.cos(a),\n    y,\n    z: r * Math.sin(a)\n  });\n}\n\n// 2) 围绕 Y 轴旋转，让圣诞树转起来\nconst x2 = x * Math.cos(angle) - z * Math.sin(angle);\nconst z2 = x * Math.sin(angle) + z * Math.cos(angle);\n\n// 3) 使用透视投影，把 3D 点映射到 2D 画布\nconst perspective = 8.4 / (8.4 + z2);\nconst screenX = centerX + x2 * scale * perspective;\nconst screenY = centerY - y2 * scale * perspective;\n\n// 4) 增强版额外添加：雪花、流星、极光、礼物盒、派对模式\nupdateSnow();\ndrawShootingStars();\ndrawAurora();\ndrawGiftBoxes();\n\n// 5) requestAnimationFrame 实现流畅动画\nfunction animate() {\n  if (playing) angle += rotationSpeed;\n  render();\n  requestAnimationFrame(animate);\n}`;
+document.getElementById('code').textContent = codeText;
+
+// MAX: interactive fireworks and personalized wishes.
+const $=id=>document.getElementById(id);
+let sparks=[];
+function burst(x,y){const colors=['#ffe2a0','#c4eaff','#ffa4d6','#a2ffe0','#ffffff'];for(let i=0;i<(mobile?45:85);i++){const a=rand(0,TAU),v=rand(35,180);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.7,1.6),c:colors[i%5]});}if(sparks.length>650)sparks.splice(0,sparks.length-650);}
+function drawFireworks(){ctx.save();ctx.globalCompositeOperation='screen';for(const s of sparks){s.life-=dt;s.vy+=65*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const a=clamp(s.life,0,1);lineGlow(s.x,s.y,s.x-s.vx*.035,s.y-s.vy*.035,1.3,s.c,a);glow(s.x,s.y,1.5,s.c,a);}sparks=sparks.filter(s=>s.life>0);ctx.restore();ctx.globalAlpha=1;}
+$('fire').onclick=()=>{burst(width*.22,height*.29);burst(width*.78,height*.25);burst(width*.5,height*.18);};
+$('theme').onchange=e=>{theme=e.target.value;generateTree();};
+const params=new URLSearchParams(location.hash.slice(1));
+$('recipient').value=(params.get('to')||'').slice(0,40);$('message').value=(params.get('wish')||'').slice(0,160);
+function showWish(){ $('wishTitle').textContent=$('recipient').value.trim()?`To ${$('recipient').value.trim()} ✦`:'Merry Christmas!';$('wishText').textContent=$('message').value.trim()||'愿你永远对世界保持好奇，眼里有星光，心中有热爱。愿所有努力都开花，所有期待都如约而至。圣诞快乐！';$('wish').classList.add('open');$('closeWish').focus();burst(width*.3,height*.25);burst(width*.7,height*.25); }
+$('gift').onclick=showWish;$('closeWish').onclick=()=>{$('wish').classList.remove('open');$('gift').focus();};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('closeWish').click();});
+let tapX=0,tapY=0;canvas.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY;});canvas.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-tapX,e.clientY-tapY)>8)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;for(const g of giftBoxes){const q=project(g);if(Math.abs(x-q.x)<Math.max(16,g.w*q.s/2)&&Math.abs(y-q.y)<Math.max(16,g.h*q.s/2)){showWish();return;}}if(Date.now()-lastTap<320){toggleParty();lastTap=0;}else{burst(x,y);lastTap=Date.now();}});
+$('share').onclick=async()=>{const u=new URL(location.href);u.hash=new URLSearchParams({to:$('recipient').value,wish:$('message').value}).toString();if(!/^https?:$/.test(u.protocol)){$('shareStatus').textContent='请先部署到 GitHub Pages，再生成可分享网址。';return;}try{await navigator.clipboard.writeText(u.href);$('shareStatus').textContent='已复制专属链接，发送给朋友即可。';}catch(e){$('shareStatus').textContent=u.href;}};
+function countdown(){const n=new Date();let target=new Date(n.getFullYear(),11,25);if(n.getMonth()===11&&n.getDate()===25){$('countdown').textContent='MERRY CHRISTMAS!';return;}if(n>target)target=new Date(n.getFullYear()+1,11,25);let s=Math.max(0,Math.floor((target-n)/1000));$('countdown').textContent=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).join(' : ');}
+countdown();setInterval(countdown,1000);
+// Original bell melody, generated locally using Web Audio (no external music).
+let audio=null,musicTimer=null,musicOn=false,step=0;const melody=[72,76,79,76,74,77,81,77,76,79,84,79,74,77,79,0,72,76,79,84,81,79,76,74,69,72,76,79,74,71,72,0];
+function bell(note){if(!note||!audio)return;const t=audio.currentTime,f=440*Math.pow(2,(note-69)/12);for(const [mul,vol] of [[1,.055],[2,.014],[3,.006]]){const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f*mul;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.85);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.9);}}
+$('music').onclick=async()=>{if(musicOn){clearInterval(musicTimer);musicOn=false;$('music').textContent='♫ 音乐关';return;}try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();await audio.resume();musicOn=true;$('music').textContent='♫ 音乐开';bell(melody[step++%melody.length]);musicTimer=setInterval(()=>bell(melody[step++%melody.length]),420);}catch(e){$('music').textContent='音乐不可用';}};
+// Display the real animation source, not pseudocode.
+$('code').textContent=[project,generateTree,drawFireworks,render].map(f=>f.toString()).join('\n\n');
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+if(ctx){resize();generateTree();requestAnimationFrame(render);}
+</script>
+</body>
+</html>
